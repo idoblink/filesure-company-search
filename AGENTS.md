@@ -31,35 +31,43 @@ Build a static search page (no backend) over `public/data/companies.csv` for CAs
 
 ### 1. Input Handling
 - Trim leading/trailing whitespace and collapse internal runs of whitespace.
-- Enforce a generous maximum query length (e.g., 120 chars; truncate or warn cleanly without freezing).
-- Empty query: show all companies matching the active `state` and `status` filters (or a clear browse view) — never treat blank input as an error.
-- Punctuation-only / non-alphanumeric query (e.g., `!!!`, `---`): explain clearly that no searchable letters or digits were entered, with example queries.
-- Filters (`state`, `status`) compose with AND logic against query matches. If the query matches companies that are hidden by active filters, say how many were filtered out and offer to clear filters.
+- Enforce a generous maximum query length (`120` chars; truncate cleanly and flag truncation without freezing).
+- Empty query: show all companies matching the active `state` and `status` filters (browse view) — never treat blank input as an error.
+- Punctuation-only / non-alphanumeric query (e.g., `!!!`, `---`): return 0 matches and explain clearly that no searchable letters or digits were entered, with example queries.
+- Suffix/generic-only query (only legal suffix words like `Private`, `Limited`, `Pvt`, `Ltd`, their common typos, or `India` — e.g., `Private Limited`, `Pvt Ltd`, `India`, `Privte Limted`): return **0 matches** (`generic-only` mode), never matching all companies; explain that those words alone are too broad and ask for a company name or CIN.
+- Filters (`state`, `status`) compose with AND logic against query matches. If the query matches companies that are hidden by active filters, report how many were filtered out and offer to clear filters.
 
-### 2. Normalization & Abbreviations
+### 2. Normalization, Abbreviations & Suffix Typos
 - Case-insensitive comparison.
 - Strip punctuation (`(`, `)`, `.`, `,`, `-`, `/`) and collapse spaces — so `Parvatiya Trading (India)` and `Parvatiya Trading India` normalize identically.
-- Normalize legal suffixes so abbreviations match full forms across both `name` and `old_name`: `pvt` → `private`, `ltd` → `limited`.
-- Compute two forms per name:
-  - **normalized full name** (punctuation stripped, abbreviations expanded)
-  - **core name** (also removes `india`, `private`, `limited`)
+- Recognize legal suffix tokens (including common abbreviations and typos) across both `name` and `old_name`:
+  - Canonical forms: `pvt` / `prvt` → `private`, `ltd` / `lmtd` → `limited`.
+  - Also treat a token as a suffix word if it is within OSA (optimal string alignment) distance **≤ 1** of `private` or `limited` (e.g., `Privte`, `Limted`), or is **1 adjacent swap** of `pvt` or `ltd` (e.g., `Ptv`, `Ldt`).
+  - Treat `india` as a generic location token (exact match only — **not** fuzzy-stripped, since `infra` is only OSA distance 2 from `india`).
+- Compute three forms per name:
+  - **normalized full name** (punctuation stripped, canonical suffix aliases expanded)
+  - **core name** (suffix/generic tokens and `india` removed)
+  - **compact core name** (core name with all spaces removed, so `Blue Peak Software` and `Bluepeakinfra` match `Bluepeak Software` and `Bluepeak Infra`)
+- Verified on `public/data/companies.csv`: **0** of the 37 non-stop words collide with the suffix/typo rules (`infra` vs `india` is OSA distance 2), **0** distinct core names collide when spaces are removed, and **0** pairs of the 42 unique words are 1 adjacent swap apart.
 
 ### 3. Query Mode Detection
 - **CIN-like query**: matches `^U\d{5}[A-Z]{2}\d{4}(PTC|PLC)\d{6}$` (after uppercasing and stripping spaces/hyphens), or looks like a near-CIN (starts with `U` or `L` and has ≥ 10 alphanumeric chars).
   1. Exact match on `company_number` → return that single company, labeled `Exact CIN match`.
-  2. No exact match → compute edit distance (Damerau-Levenshtein) against all 600 CINs. If the closest CIN(s) are within distance **≤ 2** (e.g., 1–2 mistyped/transposed digits), return them **clearly labeled as NOT an exact match** (e.g., `Closest CIN (not an exact match — 1 character differs)`), showing which character(s) differ or warning the user to double-check the number.
+  2. No exact match → compute OSA edit distance against all CINs. Keep only candidates within distance **≤ 2**, and **keep only those at the smallest distance found** (e.g., if a distance-1 match exists, omit distance-2 candidates). Cap the returned list at **5** (`MAX_NEAR_CIN_RESULTS = 5`, sorted by `company_number`), recording `totalNearMatches` / `truncated` when more tie at that distance. Return them **clearly labeled as NOT an exact match** (e.g., `Closest CIN (not an exact match — 1 character differs)`), showing which character(s) differ.
   3. Beyond distance 2 → return zero matches with a clear message explaining the expected CIN format and offering name search.
 - **Name / `old_name` / partial query** (default):
   - Match against both `name` and `old_name` (when present) using tiered, explainable rules (highest tier wins per company; show a short reason label on each card):
     1. **Exact name match** (full normalized `name` equals normalized query, after abbreviation expansion)
-    2. **Core name match** (core `name` equals core query — handles `India` / `(India)` / `Private Limited` / `Limited` / `Pvt Ltd`)
-    3. **Former name match** (exact or core match on `old_name`, clearly labeled e.g. `Formerly: Lotusfield Healthcare Pvt Ltd`)
-    4. **Token / prefix match** (all non-suffix query tokens match `name` or `old_name` tokens by exact or prefix, e.g., `Manthan` or `Harbourly Elec`)
-    5. **Fuzzy match** (Damerau-Levenshtein on core tokens when no exact/core/prefix hit covers that token):
-       - Word length ≤ 4: max edit distance **0** (avoid noise on short words like `Agro`)
-       - Word length 5–8: max edit distance **1**
-       - Word length ≥ 9: max edit distance **2**
-       - *Guardrail*: never let `Aarohan` match `Manthan` (distance **3**; all 8 near-identical core-name pairs in this CSV are `Aarohan <sector>` vs `Manthan <sector>`).
+    2. **Core name match** (core `name` equals core query — handles `India` / `(India)` / `Private Limited` / `Limited` / `Pvt Ltd` and misspelt suffixes like `Privte Limted`)
+    3. **Compact spacing match** (compact core of `name` equals compact core of query — handles extra or missing spaces like `Blue Peak Software` and `Bluepeakinfra`)
+    4. **Former name match** (exact, core, or compact match on `old_name`, clearly labeled e.g. `Formerly: Lotusfield Healthcare Pvt Ltd`)
+    5. **Token / prefix match** (all non-suffix query tokens match `name` or `old_name` tokens by exact or prefix, or query's compact core is a prefix of the company's compact core when length ≥ 4, e.g., `Manthan`, `Harbourly Elec`, `Blue Peak`)
+    6. **Fuzzy match** (OSA Damerau-Levenshtein on core tokens when no exact/core/prefix hit covers that token):
+       - **Distance limit depends on `Math.min(typedWord.length, storedWord.length)`** (the shorter of the typed word and the stored word), preventing both short-query noise and loose drift against short words:
+         - length **≤ 4**: exact (`0`) or **1 adjacent swap only** (no substitutions, insertions, or deletions — e.g., `Argo` ↔ `Agro` passes; adds **0** false positives across all 42 words in this CSV)
+         - length **5–8**: max OSA distance **1**
+         - length **≥ 9**: max OSA distance **2**
+       - *Guardrail*: never let `Aarohan` match `Manthan` (`min = 7`, limit `1`, actual distance **`3`**; all 8 near-identical core-name pairs in this CSV are `Aarohan <sector>` vs `Manthan <sector>`).
        - Label every fuzzy hit explicitly (e.g., `Close match for "Yashodep" → Yashodeep`).
   - Partial numeric/CIN-fragment query (e.g., `100685`): allow substring match on `company_number` if length ≥ 4 and labeled `CIN contains "100685"`.
   - Ties within the same tier sort deterministically (`name`, then `state`, then `company_number`).
@@ -98,6 +106,12 @@ Verified against `public/data/companies.csv`:
 | 15 | `Lotusfield Healthcare` | `state=Karnataka` | **0 rows** | Explains 3 matches exist in other states and offers to clear the state filter |
 | 16 | `Zylophone Motors` | — | **0 rows** | Clear no-match explanation + suggestions (check spelling, try fewer words, search by CIN) |
 | 17 | `""` / `"   "` / `"!!!"` / 500-char string | — | Browse view for empty; helpful message for punctuation-only; graceful truncation/no-match for very long input | Never crashes or freezes |
+| 18 | `Aarohan Argo` | — | **3 rows**: `U62177TG1996PTC124660`, `U84883GJ2013PLC125071`, `U67246MH2007PTC135483` (**0** `Manthan Agro`, 0 unrelated words) | 1 adjacent swap allowed on length ≤ 4 (`Argo` → `Agro`); labeled as spelling match |
+| 19 | `Yashodeep Agro Privte Limted` | — | **7 rows**: all 7 `Yashodeep Agro` companies | Misspelt suffixes ignored (`Privte`, `Limted`) so match is not blocked |
+| 20 | `Blue Peak Software` | — | **4 rows**: `U33447KL1989PTC101507`, `U50097TN2012PTC108357`, `U26831RJ2022PTC126441`, `U67635DL2004PTC157677` | Extra space normalized via compact core matching |
+| 21 | `Bluepeakinfra` | — | **3 rows**: `U26441RJ1988PLC100137`, `U20298TN2003PTC150690`, `U86225WB2009PTC173706` | Missing space normalized via compact core matching |
+| 22 | `Private Limited` / `Pvt Ltd` / `India` / `Privte Limted` | — | **0 rows** | `generic-only` mode: explains words are too generic on their own |
+| 23 | Near-miss CIN fixture (1 hit at d=1, 6 hits at d=2; and 8 tied hits at d=1) | — | Only the **smallest-distance** hit(s), capped at **5** (`truncated: true`, `totalNearMatches: 8`) | Never mixes d=2 when d=1 exists; capped deterministically |
 
 ## CSV Profile Findings
 
