@@ -203,7 +203,10 @@ describe('searchCompanies (AGENTS.md cases 1–23)', () => {
       ]),
     );
     expect(res.results.every((r) => r.kind === 'fuzzy')).toBe(true);
-    expect(res.results[0].reason).toMatch(/yashodep/i);
+    expect(res.results[0].reason).toBe('Close spelling: "Yashodep" → "Yashodeep"');
+    expect(searchCompanies(index, 'yashodep agro').results[0].reason).toBe(
+      'Close spelling: "yashodep" → "Yashodeep"',
+    );
   });
 
   it('case 12: Kaveriya Trding fuzzy-matches all 6 Kaveriya Trading companies', () => {

@@ -90,7 +90,43 @@ function applyFilters(
 interface TokenMatchOutcome {
   readonly kind: 'prefix' | 'fuzzy';
   readonly notes: string[];
+  readonly fuzzyPairs: ReadonlyArray<{ readonly typed: string; readonly target: string }>;
   readonly maxDistance: number;
+}
+
+function buildTokenCaseMap(rawText: string): Map<string, string> {
+  const map = new Map<string, string>();
+  const rawTokens = rawText
+    .replace(/\bm\s*[/.]\s*s\.?(?=\s|$)/gi, ' ')
+    .replace(/[().,\-/]+/g, ' ')
+    .replace(/[^a-zA-Z0-9\s]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  for (const tok of rawTokens) {
+    const key = tok.toLowerCase();
+    if (!map.has(key)) map.set(key, tok);
+  }
+  return map;
+}
+
+function formatCasedCore(rawText: string, coreTokens: readonly string[]): string {
+  const cases = buildTokenCaseMap(rawText);
+  return coreTokens.map((t) => cases.get(t) ?? t).join(' ');
+}
+
+function formatFuzzyReason(
+  pairs: ReadonlyArray<{ readonly typed: string; readonly target: string }>,
+  queryCases: Map<string, string>,
+  targetCases: Map<string, string>,
+  prefix = 'Close spelling: ',
+): string {
+  const formatted = pairs.map((p) => {
+    const typedDisplay = queryCases.get(p.typed) ?? p.typed;
+    const targetDisplay = targetCases.get(p.target) ?? p.target;
+    return `"${typedDisplay}" → "${targetDisplay}"`;
+  });
+  return `${prefix}${formatted.join(', ')}`;
 }
 
 function matchTokensAgainst(
@@ -102,6 +138,7 @@ function matchTokensAgainst(
   let anchoredCount = 0;
   const unmatched: string[] = [];
   const notes: string[] = [];
+  const fuzzyPairs: Array<{ typed: string; target: string }> = [];
 
   // Pass 1: exact and prefix matches (count anchors for short-word typo allowance)
   for (const qt of queryTokens) {
@@ -124,6 +161,7 @@ function matchTokensAgainst(
     return {
       kind: 'prefix',
       notes,
+      fuzzyPairs,
       maxDistance: 0,
     };
   }
@@ -148,11 +186,13 @@ function matchTokensAgainst(
     if (bestToken === null) return null;
     if (bestDist > maxDistance) maxDistance = bestDist;
     notes.push(`"${qt}" → ${bestToken}`);
+    fuzzyPairs.push({ typed: qt, target: bestToken });
   }
 
   return {
     kind: 'fuzzy',
     notes,
+    fuzzyPairs,
     maxDistance,
   };
 }
@@ -161,6 +201,8 @@ function scoreCompanyForNameQuery(
   entry: IndexedCompany,
   queryNorm: ReturnType<typeof normalizeText>,
   rawCompactUpper: string,
+  effectiveQuery: string,
+  queryCases: Map<string, string>,
 ): SearchResultItem | null {
   const { company, nameNorm, oldNameNorm } = entry;
   const suffixNote = queryNorm.hasSuffixTypo ? ' (ignored misspelt suffix)' : '';
@@ -308,11 +350,12 @@ function scoreCompanyForNameQuery(
 
   // 8. Fuzzy token match on current name or old name
   if (nameTokenMatch && nameTokenMatch.kind === 'fuzzy') {
+    const targetCases = buildTokenCaseMap(company.name);
     return {
       company,
       kind: 'fuzzy',
       tier: 8,
-      reason: `Close match for ${nameTokenMatch.notes.join(', ')}`,
+      reason: formatFuzzyReason(nameTokenMatch.fuzzyPairs, queryCases, targetCases),
       matchedField: 'name',
       isExact: false,
       editDistance: nameTokenMatch.maxDistance,
@@ -322,11 +365,17 @@ function scoreCompanyForNameQuery(
   if (oldNameNorm) {
     const oldFuzzy = matchTokensAgainst(queryNorm.coreTokens, oldNameNorm.coreTokens);
     if (oldFuzzy && oldFuzzy.kind === 'fuzzy') {
+      const oldCases = buildTokenCaseMap(company.oldName);
       return {
         company,
         kind: 'fuzzy',
         tier: 8,
-        reason: `Close match on former name "${company.oldName}" (${oldFuzzy.notes.join(', ')})`,
+        reason: formatFuzzyReason(
+          oldFuzzy.fuzzyPairs,
+          queryCases,
+          oldCases,
+          'Close spelling (former name): ',
+        ),
         matchedField: 'oldName',
         isExact: false,
         editDistance: oldFuzzy.maxDistance,
@@ -345,11 +394,13 @@ function scoreCompanyForNameQuery(
         nameNorm.compactCore,
       );
       if (nameCompactDist === 1) {
+        const typedCore = formatCasedCore(effectiveQuery, queryNorm.coreTokens);
+        const targetCore = formatCasedCore(company.name, nameNorm.coreTokens);
         return {
           company,
           kind: 'fuzzy',
           tier: 8,
-          reason: `Close match ignoring spacing ("${queryNorm.core}" → ${nameNorm.core})`,
+          reason: `Close spelling: "${typedCore}" → "${targetCore}"`,
           matchedField: 'name',
           isExact: false,
           editDistance: nameCompactDist,
@@ -366,11 +417,13 @@ function scoreCompanyForNameQuery(
         oldNameNorm.compactCore,
       );
       if (oldCompactDist === 1) {
+        const typedCore = formatCasedCore(effectiveQuery, queryNorm.coreTokens);
+        const oldCore = formatCasedCore(company.oldName, oldNameNorm.coreTokens);
         return {
           company,
           kind: 'fuzzy',
           tier: 8,
-          reason: `Close match on former name "${company.oldName}" ignoring spacing`,
+          reason: `Close spelling (former name): "${typedCore}" → "${oldCore}"`,
           matchedField: 'oldName',
           isExact: false,
           editDistance: oldCompactDist,
@@ -579,9 +632,16 @@ export function searchCompanies(
   }
 
   const rawCompactUpper = effectiveQuery.toUpperCase().replace(/[\s-]+/g, '');
+  const queryCases = buildTokenCaseMap(effectiveQuery);
   const matches: SearchResultItem[] = [];
   for (const entry of index) {
-    const scored = scoreCompanyForNameQuery(entry, queryNorm, rawCompactUpper);
+    const scored = scoreCompanyForNameQuery(
+      entry,
+      queryNorm,
+      rawCompactUpper,
+      effectiveQuery,
+      queryCases,
+    );
     if (scored) matches.push(scored);
   }
 
