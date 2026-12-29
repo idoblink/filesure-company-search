@@ -70,7 +70,8 @@ Build a static search page (no backend) over `public/data/companies.csv` for CAs
        - *Guardrail*: never let `Aarohan` match `Manthan` (`min = 7`, limit `1`, actual distance **`3`**; all 8 near-identical core-name pairs in this CSV are `Aarohan <sector>` vs `Manthan <sector>`).
        - Label every fuzzy hit explicitly (e.g., `Close match for "Yashodep" → Yashodeep`).
   - Partial numeric/CIN-fragment query (e.g., `100685`): allow substring match on `company_number` if length ≥ 4 and labeled `CIN contains "100685"`.
-  - Ties within the same tier sort deterministically (`name`, then `state`, then `company_number`).
+  - Within the `core-name` tier, when the query includes a legal suffix (`Private Limited` / `Pvt Ltd` vs `Limited` / `Ltd`, including misspelt forms), rank companies whose legal suffix matches the typed one first.
+  - Ties within the same tier (and suffix preference for `core-name`) sort deterministically (`name`, then `state`, then `company_number`).
 
 ### 4. Disambiguation on Every Result Card
 Because 8 pairs share the exact same `name` + `state` + `status`, every result card must display:
@@ -112,6 +113,7 @@ Verified against `public/data/companies.csv`:
 | 21 | `Bluepeakinfra` | — | **3 rows**: `U26441RJ1988PLC100137`, `U20298TN2003PTC150690`, `U86225WB2009PTC173706` | Missing space normalized via compact core matching |
 | 22 | `Private Limited` / `Pvt Ltd` / `India` / `Privte Limted` | — | **0 rows** | `generic-only` mode: explains words are too generic on their own |
 | 23 | Near-miss CIN fixture (1 hit at d=1, 6 hits at d=2; and 8 tied hits at d=1) | — | Only the **smallest-distance** hit(s), capped at **5** (`truncated: true`, `totalNearMatches: 8`) | Never mixes d=2 when d=1 exists; capped deterministically |
+| 24 | `Harbourly Electricals India Limited` | — | **7 rows**: `U53661WB1995PLC121783` (exact) first, then `U51316GJ2005PLC151786` (`Limited` suffix matches typed), then `U35672MH2006PTC114659` and `U78609RJ2019PTC145210` (`Private Limited`), then the 3 former-name rows | Reverse suffix-preference check for case 7 |
 
 ## CSV Profile Findings
 
