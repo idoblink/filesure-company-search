@@ -77,3 +77,5 @@ Ties sort deterministically by `name`, `state`, and `company_number`. Close-spel
   - Real screen readers (NVDA, VoiceOver, TalkBack).
 
 AI chat logs are in `ai-chats/`.
+
+Built with Antigravity CLI and Claude.
