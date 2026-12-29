@@ -2,7 +2,7 @@
 
 **Conversation:** `f6039cc3-4659-4084-9739-e09b225a23ae`
 **Workspace:** `c:/Users/Hades/Projects/filesure-company-search`
-**Last active:** 2026-12-29T16:13:55.261Z
+**Last active:** 2026-12-29T16:24:21.667Z
 **Surface:** cli
 
 ---
@@ -8860,4 +8860,592 @@ Done — both commits are pushed and deployed cleanly.
 ### 3. Deployment verified
 - GitHub Actions run [`52560930777`](https://github.com/idoblink/filesure-company-search/actions/runs/52560930777) (SHA `52d5772`): **`completed` / `success`** (`build` and `deploy` both `success`).
 - Live page `https://idoblink.github.io/filesure-company-search/`: HTTP **200**, inline SVG favicon present (`HAS_FAVICON=True`).
+
+## User
+
+Set this repo's git user.email to YOUR_NOREPLY. Back up the repo to a folder outside it. Then rewrite the author and committer email on every commit on main to that address, keeping messages, author dates and file contents unchanged. Show me git log with emails and confirm the final tree is identical to before. Then push with --force-with-lease and confirm the Actions run succeeds.
+
+### Tool — run_command
+
+```json
+{
+  "CommandLine": "git config --local --list; git log --format=\"%h %an <%ae> | %cn <%ce> | %s\"",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Inspect local git config and commit emails"
+}
+```
+
+### Tool — run_command
+
+```json
+{
+  "BypassSandbox": true,
+  "CommandLine": "$u = Invoke-RestMethod -Uri \"https://api.github.com/users/idoblink\" -Headers @{ \"User-Agent\" = \"filesure-check\" } -TimeoutSec 15; Write-Host \"ID=$($u.id) LOGIN=$($u.login) EMAIL=$($u.email)\"",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Look up GitHub user ID for noreply email"
+}
+```
+
+### Tool result — run_command
+
+```text
+Created At: 2026-12-29T21:50:39+05:30
+Completed At: 2026-12-29T21:50:40+05:30
+Command exited with code 0.
+
+Command output:
+core.repositoryformatversion=0
+core.filemode=false
+core.bare=false
+core.logallrefupdates=true
+core.symlinks=false
+core.ignorecase=true
+remote.origin.url=https://github.com/idoblink/filesure-company-search.git
+remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*
+branch.main.remote=origin
+branch.main.merge=refs/heads/main
+user.name=idoblink
+user.email=[email redacted]
+52d5772 idoblink <[email redacted]> | idoblink <[email redacted]> | docs: rewrite README with live link, search rules, fixes, and limits
+45341dc idoblink <[email redacted]> | idoblink <[email redacted]> | chore: add inline purple SVG favicon
+b48827c idoblink <[email redacted]> | idoblink <[email redacted]> | feat: build accessible, mobile-first company search UI
+9fad274 idoblink <[email redacted]> | idoblink <[email redacted]> | feat: add URL state sync and display formatting helpers
+d5554da idoblink <[email redacted]> | idoblink <[email redacted]> | feat: preserve capitalization in close-spelling match labels
+1aee880 idoblink <[email redacted]> | idoblink <[email redacted]> | fix: improve recall for short edits, spacing typos, and filler words
+c96eafe idoblink <[email redacted]> | idoblink <[email redacted]> | docs: record core-name legal suffix tie-break rule
+e99e3b9 idoblink <[email redacted]> | idoblink <[email redacted]> | feat: add hand-written explainable company search engine
+58ed9de idoblink <[email redacted]> | idoblink <[email redacted]> | feat: add pure CSV parser and filter option extractor
+2fe0c94 idoblink <[email redacted]> | idoblink <[email redacted]> | docs: refine search spec for swaps, suffix typos, spacing, and CIN cap
+22a6357 idoblink <[email redacted]> | idoblink <[email redacted]> | docs: add hand-written search spec and test cases to AGENTS.md
+2b4d6fc idoblink <[email redacted]> | idoblink <[email redacted]> | ci: add GitHub Pages deployment workflow
+2be23a2 idoblink <[email redacted]> | idoblink <[email redacted]> | docs: add README, AGENTS.md with CSV profile, and ai-chats
+5e8c674 idoblink <[email redacted]> | idoblink <[email redacted]> | chore: add CSV profiling script
+b0eaae7 idoblink <[email redacted]> | idoblink <[email redacted]> | chore: scaffold Vite, TypeScript, plain CSS, and Vitest
+4f2d176 idoblink <[email redacted]> | idoblink <[email redacted]> | chore: add gitignore and place companies.csv in public/data
+
+```
+
+Exit code: `0`
+
+### Command
+
+```bash
+git config --local --list; git log --format="%h %an <%ae> | %cn <%ce> | %s"
+```
+
+Exit code: `0`
+
+```text
+Created At: 2026-12-29T21:50:39+05:30
+Completed At: 2026-12-29T21:50:40+05:30
+Command exited with code 0.
+
+Command output:
+core.repositoryformatversion=0
+core.filemode=false
+core.bare=false
+core.logallrefupdates=true
+core.symlinks=false
+core.ignorecase=true
+remote.origin.url=https://github.com/idoblink/filesure-company-search.git
+remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*
+branch.main.remote=origin
+branch.main.merge=refs/heads/main
+user.name=idoblink
+user.email=[email redacted]
+52d5772 idoblink <[email redacted]> | idoblink <[email redacted]> | docs: rewrite README with live link, search rules, fixes, and limits
+45341dc idoblink <[email redacted]> | idoblink <[email redacted]> | chore: add inline purple SVG favicon
+b48827c idoblink <[email redacted]> | idoblink <[email redacted]> | feat: build accessible, mobile-first company search UI
+9fad274 idoblink <[email redacted]> | idoblink <[email redacted]> | feat: add URL state sync and display formatting helpers
+d5554da idoblink <[email redacted]> | idoblink <[email redacted]> | feat: preserve capitalization in close-spelling match labels
+1aee880 idoblink <[email redacted]> | idoblink <[email redacted]> | fix: improve recall for short edits, spacing typos, and filler words
+c96eafe idoblink <[email redacted]> | idoblink <[email redacted]> | docs: record core-name legal suffix tie-break rule
+e99e3b9 idoblink <[email redacted]> | idoblink <[email redacted]> | feat: add hand-written explainable company search engine
+58ed9de idoblink <[email redacted]> | idoblink <[email redacted]> | feat: add pure CSV parser and filter option extractor
+2fe0c94 idoblink <[email redacted]> | idoblink <[email redacted]> | docs: refine search spec for swaps, suffix typos, spacing, and CIN cap
+22a6357 idoblink <[email redacted]> | idoblink <[email redacted]> | docs: add hand-written search spec and test cases to AGENTS.md
+2b4d6fc idoblink <[email redacted]> | idoblink <[email redacted]> | ci: add GitHub Pages deployment workflow
+2be23a2 idoblink <[email redacted]> | idoblink <[email redacted]> | docs: add README, AGENTS.md with CSV profile, and ai-chats
+5e8c674 idoblink <[email redacted]> | idoblink <[email redacted]> | chore: add CSV profiling script
+b0eaae7 idoblink <[email redacted]> | idoblink <[email redacted]> | chore: scaffold Vite, TypeScript, plain CSS, and Vitest
+4f2d176 idoblink <[email redacted]> | idoblink <[email redacted]> | chore: add gitignore and place companies.csv in public/data
+
+```
+
+### Tool result — run_command
+
+```text
+Created At: 2026-12-29T21:50:40+05:30
+Completed At: 2026-12-29T21:50:45+05:30
+Command exited with code 0.
+
+Command output:
+ID=236417895 LOGIN=idoblink EMAIL=
+
+```
+
+Exit code: `0`
+
+### Command
+
+```bash
+$u = Invoke-RestMethod -Uri "https://api.github.com/users/idoblink" -Headers @{ "User-Agent" = "filesure-check" } -TimeoutSec 15; Write-Host "ID=$($u.id) LOGIN=$($u.login) EMAIL=$($u.email)"
+```
+
+Exit code: `0`
+
+```text
+Created At: 2026-12-29T21:50:40+05:30
+Completed At: 2026-12-29T21:50:45+05:30
+Command exited with code 0.
+
+Command output:
+ID=236417895 LOGIN=idoblink EMAIL=
+
+```
+
+## Assistant
+
+`YOUR_NOREPLY` looks like a placeholder, so I haven't changed git config, backed up, rewritten history, or pushed yet.
+
+From GitHub's API for `idoblink` (ID `236417895`), your standard GitHub noreply email is:
+
+```text
+236417895+idoblink@users.noreply.github.com
+```
+
+Please confirm (or reply with the exact address shown in your GitHub **Settings → Emails**):
+1. Should I use `236417895+idoblink@users.noreply.github.com`?
+2. Is `C:\Users\Hades\Projects\filesure-company-search-backup` OK for the backup folder?
+
+Once confirmed, I'll update local `user.email`, back up the repo, rewrite author and committer emails across all 16 commits on `main` (preserving messages, author dates, and file contents), verify the final tree hash matches, show `git log` with emails, push with `--force-with-lease`, and confirm the Actions run succeeds.
+
+## User
+
+Yes, use 236417895+idoblink@users.noreply.github.com, and that backup folder is fine. Go ahead.
+
+### Tool — update_steps
+
+```json
+{
+  "steps": [
+    {
+      "status": "in_progress",
+      "title": "Back up repo and set noreply email"
+    },
+    {
+      "status": "pending",
+      "title": "Rewrite commit emails on main"
+    },
+    {
+      "status": "pending",
+      "title": "Verify log and identical tree hash"
+    },
+    {
+      "status": "pending",
+      "title": "Force-push with lease and confirm Actions"
+    }
+  ]
+}
+```
+
+### Tool — run_command
+
+```json
+{
+  "BypassSandbox": true,
+  "CommandLine": "$oldHead = git rev-parse HEAD\n$oldTree = git rev-parse \"HEAD^{tree}\"\nWrite-Host \"OLD_HEAD=$oldHead\"\nWrite-Host \"OLD_TREE=$oldTree\"\nif (Test-Path \"C:\\Users\\Hades\\Projects\\filesure-company-search-backup\") {\n  Write-Host \"BACKUP_EXISTS=true\"\n} else {\n  git clone --mirror \"C:\\Users\\Hades\\Projects\\filesure-company-search\" \"C:\\Users\\Hades\\Projects\\filesure-company-search-backup\"\n  Write-Host \"BACKUP_EXIT=$LASTEXITCODE\"\n}\ngit config --local user.email \"236417895+idoblink@users.noreply.github.com\"\nWrite-Host \"LOCAL_EMAIL=$(git config --local user.email)\"",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Record hashes, back up repo, set email"
+}
+```
+
+### Tool result — run_command
+
+```text
+Created At: 2026-12-29T21:51:26+05:30
+Completed At: 2026-12-29T21:51:31+05:30
+OK
+```
+
+Exit code: `0`
+
+### Command
+
+```bash
+$oldHead = git rev-parse HEAD
+$oldTree = git rev-parse "HEAD^{tree}"
+Write-Host "OLD_HEAD=$oldHead"
+Write-Host "OLD_TREE=$oldTree"
+if (Test-Path "C:\Users\Hades\Projects\filesure-company-search-backup") {
+  Write-Host "BACKUP_EXISTS=true"
+} else {
+  git clone --mirror "C:\Users\Hades\Projects\filesure-company-search" "C:\Users\Hades\Projects\filesure-company-search-backup"
+  Write-Host "BACKUP_EXIT=$LASTEXITCODE"
+}
+git config --local user.email "236417895+idoblink@users.noreply.github.com"
+Write-Host "LOCAL_EMAIL=$(git config --local user.email)"
+```
+
+Exit code: `0`
+
+```text
+Created At: 2026-12-29T21:51:26+05:30
+Completed At: 2026-12-29T21:51:31+05:30
+OK
+```
+
+### Tool result — generic
+
+```text
+Created At: 2026-12-29T21:51:26+05:30
+Completed At: 2026-12-29T21:51:38+05:30
+Command exited with code 0.
+
+Command output:
+OLD_HEAD=52d577228ca4c4f1e812f65bd58d9551859981ce
+OLD_TREE=804fa06a0b1ac467be14f85b5b29a1d792b95f76
+Cloning into bare repository 'C:\Users\Hades\Projects\filesure-company-search-backup'...
+done.
+BACKUP_EXIT=0
+LOCAL_EMAIL=236417895+idoblink@users.noreply.github.com
+
+```
+
+### Tool — update_steps
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Back up repo and set noreply email"
+    },
+    {
+      "status": "in_progress",
+      "title": "Rewrite commit emails on main"
+    },
+    {
+      "status": "pending",
+      "title": "Verify log and identical tree hash"
+    },
+    {
+      "status": "pending",
+      "title": "Force-push with lease and confirm Actions"
+    }
+  ]
+}
+```
+
+### Tool — run_command
+
+```json
+{
+  "BypassSandbox": true,
+  "CommandLine": "$env:FILTER_BRANCH_SQUELCH_WARNING = \"1\"\ngit filter-branch -f --env-filter 'export GIT_AUTHOR_EMAIL=\"236417895+idoblink@users.noreply.github.com\"; export GIT_COMMITTER_EMAIL=\"236417895+idoblink@users.noreply.github.com\"' -- main\nWrite-Host \"FILTER_EXIT=$LASTEXITCODE\"\ngit update-ref -d refs/original/refs/heads/main 2>$null\n$newHead = git rev-parse HEAD\n$newTree = git rev-parse \"HEAD^{tree}\"\nWrite-Host \"NEW_HEAD=$newHead\"\nWrite-Host \"NEW_TREE=$newTree\"\nWrite-Host \"TREE_IDENTICAL=$($newTree -eq '804fa06a0b1ac467be14f85b5b29a1d792b95f76')\"\nWrite-Host \"---DIFF_CHECK---\"\ngit diff 52d577228ca4c4f1e812f65bd58d9551859981ce HEAD\nWrite-Host \"---COMMIT_COUNT---\"\ngit rev-list --count main\nWrite-Host \"---GIT_LOG---\"\ngit log --format=\"%h %an <%ae> | %cn <%ce> | %aI | %s\"",
+  "NotificationTimeoutSeconds": 60,
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Rewrite commit emails and verify tree hash"
+}
+```
+
+### Tool result — run_command
+
+```text
+Created At: 2026-12-29T21:51:43+05:30
+Completed At: 2026-12-29T21:51:50+05:30
+OK
+```
+
+Exit code: `0`
+
+### Command
+
+```bash
+$env:FILTER_BRANCH_SQUELCH_WARNING = "1"
+git filter-branch -f --env-filter 'export GIT_AUTHOR_EMAIL="236417895+idoblink@users.noreply.github.com"; export GIT_COMMITTER_EMAIL="236417895+idoblink@users.noreply.github.com"' -- main
+Write-Host "FILTER_EXIT=$LASTEXITCODE"
+git update-ref -d refs/original/refs/heads/main 2>$null
+$newHead = git rev-parse HEAD
+$newTree = git rev-parse "HEAD^{tree}"
+Write-Host "NEW_HEAD=$newHead"
+Write-Host "NEW_TREE=$newTree"
+Write-Host "TREE_IDENTICAL=$($newTree -eq '804fa06a0b1ac467be14f85b5b29a1d792b95f76')"
+Write-Host "---DIFF_CHECK---"
+git diff 52d577228ca4c4f1e812f65bd58d9551859981ce HEAD
+Write-Host "---COMMIT_COUNT---"
+git rev-list --count main
+Write-Host "---GIT_LOG---"
+git log --format="%h %an <%ae> | %cn <%ce> | %aI | %s"
+```
+
+Exit code: `0`
+
+```text
+Created At: 2026-12-29T21:51:43+05:30
+Completed At: 2026-12-29T21:51:50+05:30
+OK
+```
+
+### Tool result — generic
+
+```text
+Created At: 2026-12-29T21:51:44+05:30
+Completed At: 2026-12-29T21:52:12+05:30
+Command exited with code 0.
+
+Command output:
+Rewrite 4f2d17652c8d9d46363da396f240950f7767f0c0 (1/16) (0 seconds passed, remaining 0 predicted)    Rewrite b0eaae7a553ae717637bdd3b3384fa9c72940def (2/16) (0 seconds passed, remaining 0 predicted)    Rewrite 5e8c674d28adce1dfeb918657262b922ae0ea571 (3/16) (0 seconds passed, remaining 0 predicted)    Rewrite 2be23a23a1a01bf7dc0155fcdb594c5085b8a820 (4/16) (0 seconds passed, remaining 0 predicted)    Rewrite 2b4d6fcbab5ee2f9d981e05c819bdb94fbed1b8c (5/16) (1 seconds passed, remaining 2 predicted)    Rewrite 22a635748b896e4d85e50b2735ec11b243978ab0 (5/16) (1 seconds passed, remaining 2 predicted)    Rewrite 2fe0c94a908ba0db938f6964508eecbd03f45eba (5/16) (1 seconds passed, remaining 2 predicted)    Rewrite 58ed9deb06ddf7beb88e9fdcd1751fbe0b572553 (5/16) (1 seconds passed, remaining 2 predicted)    Rewrite e99e3b9ae251d2b6b9da1174ace7f2baf6ce3e52 (5/16) (1 seconds passed, remaining 2 predicted)    Rewrite c96eafe7a2264cd0677ecdf0b96485d17cf7ed60 (5/16) (1 seconds passed, remaining 2 predicted)    Rewrite 1aee880aa6e883acfd8988631862a5254ccc97e6 (11/16) (2 seconds passed, remaining 0 predicted)    Rewrite d5554da1fc4564f4e6a47335ecd02da2808d41bf (11/16) (2 seconds passed, remaining 0 predicted)    Rewrite 9fad27449731853cda1110f01fabc9ccab0d23b1 (11/16) (2 seconds passed, remaining 0 predicted)    Rewrite b48827cdefd59cbd01b4c5142c6a4c0798d10d04 (11/16) (2 seconds passed, remaining 0 predicted)    Rewrite 45341dc576b400be751b641657920ca661d2a661 (11/16) (2 seconds passed, remaining 0 predicted)    Rewrite 52d577228ca4c4f1e812f65bd58d9551859981ce (11/16) (2 seconds passed, remaining 0 predicted)    
+Ref 'refs/heads/main' was rewritten
+FILTER_EXIT=0
+NEW_HEAD=208c42ee0a00812f7cd946388b0053450f1a3600
+NEW_TREE=804fa06a0b1ac467be14f85b5b29a1d792b95f76
+TREE_IDENTICAL=True
+---DIFF_CHECK---
+---COMMIT_COUNT---
+16
+---GIT_LOG---
+208c42e idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:42:34+05:30 | docs: rewrite README with live link, search rules, fixes, and limits
+5db82aa idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:42:34+05:30 | chore: add inline purple SVG favicon
+c72ccd7 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:32:43+05:30 | feat: build accessible, mobile-first company search UI
+944d0d5 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:32:43+05:30 | feat: add URL state sync and display formatting helpers
+bf13d43 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:32:43+05:30 | feat: preserve capitalization in close-spelling match labels
+0007d6c idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:23:54+05:30 | fix: improve recall for short edits, spacing typos, and filler words
+fc7fc6e idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:08:10+05:30 | docs: record core-name legal suffix tie-break rule
+aff3159 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:08:10+05:30 | feat: add hand-written explainable company search engine
+69695d6 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:08:09+05:30 | feat: add pure CSV parser and filter option extractor
+f4f109c idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:03:50+05:30 | docs: refine search spec for swaps, suffix typos, spacing, and CIN cap
+e6f329d idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:58:06+05:30 | docs: add hand-written search spec and test cases to AGENTS.md
+e612610 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:53:38+05:30 | ci: add GitHub Pages deployment workflow
+1117b9a idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:53:38+05:30 | docs: add README, AGENTS.md with CSV profile, and ai-chats
+f387a4d idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:53:38+05:30 | chore: add CSV profiling script
+729a616 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:53:37+05:30 | chore: scaffold Vite, TypeScript, plain CSS, and Vitest
+a5088e5 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:53:37+05:30 | chore: add gitignore and place companies.csv in public/data
+
+```
+
+### Tool — update_steps
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Back up repo and set noreply email"
+    },
+    {
+      "status": "done",
+      "title": "Rewrite commit emails on main"
+    },
+    {
+      "status": "done",
+      "title": "Verify log and identical tree hash"
+    },
+    {
+      "status": "in_progress",
+      "title": "Force-push with lease and confirm Actions"
+    }
+  ]
+}
+```
+
+### Tool — run_command
+
+```json
+{
+  "BypassSandbox": true,
+  "CommandLine": "git push --force-with-lease origin main; Start-Sleep -Seconds 5; $runs = Invoke-RestMethod -Uri \"https://api.github.com/repos/idoblink/filesure-company-search/actions/runs?per_page=3\" -Headers @{ \"User-Agent\" = \"filesure-check\" } -TimeoutSec 15; foreach ($run in $runs.workflow_runs) { Write-Host \"RUN=$($run.id) STATUS=$($run.status) CONCLUSION=$($run.conclusion) SHA=$($run.head_sha.Substring(0,7)) URL=$($run.html_url)\" }",
+  "NotificationTimeoutSeconds": 60,
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Force-push rewritten main and check Actions"
+}
+```
+
+### Tool result — run_command
+
+```text
+Created At: 2026-12-29T21:52:17+05:30
+Completed At: 2026-12-29T21:52:21+05:30
+OK
+```
+
+Exit code: `0`
+
+### Command
+
+```bash
+git push --force-with-lease origin main; Start-Sleep -Seconds 5; $runs = Invoke-RestMethod -Uri "https://api.github.com/repos/idoblink/filesure-company-search/actions/runs?per_page=3" -Headers @{ "User-Agent" = "filesure-check" } -TimeoutSec 15; foreach ($run in $runs.workflow_runs) { Write-Host "RUN=$($run.id) STATUS=$($run.status) CONCLUSION=$($run.conclusion) SHA=$($run.head_sha.Substring(0,7)) URL=$($run.html_url)" }
+```
+
+Exit code: `0`
+
+```text
+Created At: 2026-12-29T21:52:17+05:30
+Completed At: 2026-12-29T21:52:21+05:30
+OK
+```
+
+### Tool result — generic
+
+```text
+Created At: 2026-12-29T21:52:18+05:30
+Completed At: 2026-12-29T21:53:01+05:30
+Command exited with code 0.
+
+Command output:
+To https://github.com/idoblink/filesure-company-search.git
+ + 52d5772...208c42e main -> main (forced update)
+RUN=52562892522 STATUS=queued CONCLUSION= SHA=208c42e URL=https://github.com/idoblink/filesure-company-search/actions/runs/52562892522
+RUN=52560930777 STATUS=completed CONCLUSION=success SHA=52d5772 URL=https://github.com/idoblink/filesure-company-search/actions/runs/52560930777
+RUN=52559058252 STATUS=completed CONCLUSION=success SHA=b48827c URL=https://github.com/idoblink/filesure-company-search/actions/runs/52559058252
+
+```
+
+### Tool — schedule
+
+```json
+{
+  "DurationSeconds": 45,
+  "Prompt": "Check GitHub Actions run 52562892522 (208c42e) jobs and confirm success."
+}
+```
+
+### Tool result — generic
+
+```text
+Created At: 2026-12-29T21:53:05+05:30
+Tool is running as a background task with task id: f6039cc3-4659-4084-9739-e09b225a23ae/task-289
+Task Description: Timer: 45s, Prompt: Check GitHub Actions run 52562892522 (208c42e) jobs and confirm success.
+Task logs are available at: file:///C:/Users/Hades/.gemini/antigravity-cli/brain/f6039cc3-4659-4084-9739-e09b225a23ae/.system_generated/tasks/task-289.log
+```
+
+## Assistant
+
+History rewritten, tree verified identical (`804fa06a0b1ac467be14f85b5b29a1d792b95f76`), and `main` force-pushed with lease (`208c42e`). Checking GitHub Actions run `52562892522` shortly.
+
+### Tool — run_command
+
+```json
+{
+  "BypassSandbox": true,
+  "CommandLine": "$run = Invoke-RestMethod -Uri \"https://api.github.com/repos/idoblink/filesure-company-search/actions/runs/52562892522\" -Headers @{ \"User-Agent\" = \"filesure-check\" } -TimeoutSec 15\nWrite-Host \"RUN=$($run.id) STATUS=$($run.status) CONCLUSION=$($run.conclusion) SHA=$($run.head_sha.Substring(0,7))\"\n$jobs = Invoke-RestMethod -Uri \"https://api.github.com/repos/idoblink/filesure-company-search/actions/runs/52562892522/jobs\" -Headers @{ \"User-Agent\" = \"filesure-check\" } -TimeoutSec 15\nforeach ($j in $jobs.jobs) {\n  Write-Host \"JOB=$($j.name) STATUS=$($j.status) CONCLUSION=$($j.conclusion)\"\n}",
+  "WaitMsBeforeAsync": 10000,
+  "toolSummary": "Confirm Actions run 52562892522 succeeded"
+}
+```
+
+### Tool result — run_command
+
+```text
+Created At: 2026-12-29T21:53:56+05:30
+Completed At: 2026-12-29T21:54:02+05:30
+Command exited with code 0.
+
+Command output:
+RUN=52562892522 STATUS=completed CONCLUSION=success SHA=208c42e
+JOB=build STATUS=completed CONCLUSION=success
+JOB=deploy STATUS=completed CONCLUSION=success
+
+```
+
+Exit code: `0`
+
+### Command
+
+```bash
+$run = Invoke-RestMethod -Uri "https://api.github.com/repos/idoblink/filesure-company-search/actions/runs/52562892522" -Headers @{ "User-Agent" = "filesure-check" } -TimeoutSec 15
+Write-Host "RUN=$($run.id) STATUS=$($run.status) CONCLUSION=$($run.conclusion) SHA=$($run.head_sha.Substring(0,7))"
+$jobs = Invoke-RestMethod -Uri "https://api.github.com/repos/idoblink/filesure-company-search/actions/runs/52562892522/jobs" -Headers @{ "User-Agent" = "filesure-check" } -TimeoutSec 15
+foreach ($j in $jobs.jobs) {
+  Write-Host "JOB=$($j.name) STATUS=$($j.status) CONCLUSION=$($j.conclusion)"
+}
+```
+
+Exit code: `0`
+
+```text
+Created At: 2026-12-29T21:53:56+05:30
+Completed At: 2026-12-29T21:54:02+05:30
+Command exited with code 0.
+
+Command output:
+RUN=52562892522 STATUS=completed CONCLUSION=success SHA=208c42e
+JOB=build STATUS=completed CONCLUSION=success
+JOB=deploy STATUS=completed CONCLUSION=success
+
+```
+
+### Tool — update_steps
+
+```json
+{
+  "steps": [
+    {
+      "status": "done",
+      "title": "Back up repo and set noreply email"
+    },
+    {
+      "status": "done",
+      "title": "Rewrite commit emails on main"
+    },
+    {
+      "status": "done",
+      "title": "Verify log and identical tree hash"
+    },
+    {
+      "status": "done",
+      "title": "Force-push with lease and confirm Actions"
+    }
+  ]
+}
+```
+
+### Tool result — generic
+
+```text
+Created At: 2026-12-29T21:54:12+05:30
+Completed At: 2026-12-29T21:54:12+05:30
+OK
+```
+
+## Assistant
+
+Done — all 16 commits on `main` are rewritten, verified identical, force-pushed, and deployed.
+
+### 1. Config & backup
+- Local `user.email`: `236417895+idoblink@users.noreply.github.com`
+- Bare mirror backup created at: `C:\Users\Hades\Projects\filesure-company-search-backup` (`BACKUP_EXIT=0`)
+- Cleaned up `refs/original/refs/heads/main` after rewriting.
+
+### 2. Tree & diff verification
+- Original `HEAD`: `52d577228ca4c4f1e812f65bd58d9551859981ce` → tree `804fa06a0b1ac467be14f85b5b29a1d792b95f76`
+- Rewritten `HEAD`: `208c42ee0a00812f7cd946388b0053450f1a3600` → tree `804fa06a0b1ac467be14f85b5b29a1d792b95f76`
+- `TREE_IDENTICAL=True` — `git diff 52d577228ca4c4f1e812f65bd58d9551859981ce HEAD` produced empty output.
+
+### 3. Rewritten `git log` (16 commits — messages, author dates, and file contents preserved)
+
+```text
+208c42e idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:42:34+05:30 | docs: rewrite README with live link, search rules, fixes, and limits
+5db82aa idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:42:34+05:30 | chore: add inline purple SVG favicon
+c72ccd7 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:32:43+05:30 | feat: build accessible, mobile-first company search UI
+944d0d5 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:32:43+05:30 | feat: add URL state sync and display formatting helpers
+bf13d43 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:32:43+05:30 | feat: preserve capitalization in close-spelling match labels
+0007d6c idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:23:54+05:30 | fix: improve recall for short edits, spacing typos, and filler words
+fc7fc6e idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:08:10+05:30 | docs: record core-name legal suffix tie-break rule
+aff3159 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:08:10+05:30 | feat: add hand-written explainable company search engine
+69695d6 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:08:09+05:30 | feat: add pure CSV parser and filter option extractor
+f4f109c idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T21:03:50+05:30 | docs: refine search spec for swaps, suffix typos, spacing, and CIN cap
+e6f329d idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:58:06+05:30 | docs: add hand-written search spec and test cases to AGENTS.md
+e612610 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:53:38+05:30 | ci: add GitHub Pages deployment workflow
+1117b9a idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:53:38+05:30 | docs: add README, AGENTS.md with CSV profile, and ai-chats
+f387a4d idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:53:38+05:30 | chore: add CSV profiling script
+729a616 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:53:37+05:30 | chore: scaffold Vite, TypeScript, plain CSS, and Vitest
+a5088e5 idoblink <236417895+idoblink@users.noreply.github.com> | idoblink <236417895+idoblink@users.noreply.github.com> | 2026-12-29T20:53:37+05:30 | chore: add gitignore and place companies.csv in public/data
+```
+
+### 4. Push & GitHub Actions verified
+- `git push --force-with-lease origin main`: `+ 52d5772...208c42e main -> main (forced update)`
+- GitHub Actions run [`52562892522`](https://github.com/idoblink/filesure-company-search/actions/runs/52562892522) (SHA `208c42e`): **`completed` / `success`** (`build` and `deploy` both `success`).
+
+You can remove `C:\Users\Hades\Projects\filesure-company-search-backup` whenever you no longer need it. (Also note that GitHub's earlier Actions run entries may still link to the old commit SHAs unless you delete those old runs in the Actions tab.)
 
