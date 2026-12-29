@@ -11,7 +11,7 @@ export interface CleanedInput {
 }
 
 export interface SuffixClassification {
-  readonly canonical: 'private' | 'limited' | 'india';
+  readonly canonical: 'private' | 'limited' | 'india' | 'co' | 'and' | 'ms';
   readonly wasTypo: boolean;
 }
 
@@ -45,6 +45,7 @@ export function cleanInput(raw: string): CleanedInput {
 export function tokenize(text: string): string[] {
   return text
     .toLowerCase()
+    .replace(/\bm\s*[/.]\s*s\.?(?=\s|$)/gi, ' ms ')
     .replace(/[().,\-/]+/g, ' ')
     .replace(/[^a-z0-9\s]/g, ' ')
     .trim()
@@ -53,7 +54,8 @@ export function tokenize(text: string): string[] {
 }
 
 /**
- * Classifies legal suffix tokens (including abbreviations and common typos) and `india`.
+ * Classifies legal suffix tokens (including abbreviations and common typos),
+ * `india`, and common business fillers (`co`, `and`, `m/s`).
  * `india` is matched exact-only so `infra` (OSA distance 2) is never stripped.
  */
 export function classifySuffixToken(token: string): SuffixClassification | null {
@@ -66,6 +68,12 @@ export function classifySuffixToken(token: string): SuffixClassification | null 
       return { canonical: 'limited', wasTypo: false };
     case 'india':
       return { canonical: 'india', wasTypo: false };
+    case 'co':
+      return { canonical: 'co', wasTypo: false };
+    case 'and':
+      return { canonical: 'and', wasTypo: false };
+    case 'ms':
+      return { canonical: 'ms', wasTypo: false };
     case 'prvt':
       return { canonical: 'private', wasTypo: true };
     case 'lmtd':

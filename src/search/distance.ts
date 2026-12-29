@@ -78,6 +78,20 @@ export function fuzzyTokenDistance(typed: string, stored: string): number | null
   return dist <= maxDistance ? dist : null;
 }
 
+/**
+ * Allows a single OSA edit (insert, delete, double, replace, or swap) on short
+ * words (`minLen` 3..4) ONLY when at least one other query token already matched
+ * cleanly by exact or prefix match.
+ */
+export function anchoredShortTokenDistance(typed: string, stored: string): number | null {
+  if (typed === stored) return 0;
+  const minLen = Math.min(typed.length, stored.length);
+  if (minLen < 3 || minLen > 4) return null;
+  if (Math.abs(typed.length - stored.length) > 1) return null;
+  const dist = osaDistance(typed, stored);
+  return dist <= 1 ? dist : null;
+}
+
 /** Character-by-character positions where two same-length (or near-length) CINs differ. */
 export function describeCinDifferences(
   queryCin: string,

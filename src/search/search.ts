@@ -1,5 +1,6 @@
 import type { Company } from '../data/types';
 import {
+  anchoredShortTokenDistance,
   describeCinDifferences,
   fuzzyTokenDistance,
   osaDistance,
@@ -98,26 +99,46 @@ function matchTokensAgainst(
 ): TokenMatchOutcome | null {
   if (queryTokens.length === 0 || targetTokens.length === 0) return null;
 
-  let usedFuzzy = false;
-  let maxDistance = 0;
+  let anchoredCount = 0;
+  const unmatched: string[] = [];
   const notes: string[] = [];
 
+  // Pass 1: exact and prefix matches (count anchors for short-word typo allowance)
   for (const qt of queryTokens) {
-    // 1. Exact token hit
-    if (targetTokens.includes(qt)) continue;
+    if (targetTokens.includes(qt)) {
+      anchoredCount++;
+      continue;
+    }
 
-    // 2. Prefix token hit
     const prefixHit = targetTokens.find((tt) => tt.startsWith(qt));
     if (prefixHit) {
+      anchoredCount++;
       notes.push(`"${qt}" → ${prefixHit}`);
       continue;
     }
 
-    // 3. Fuzzy token hit (choose closest target token within tolerance)
+    unmatched.push(qt);
+  }
+
+  if (unmatched.length === 0) {
+    return {
+      kind: 'prefix',
+      notes,
+      maxDistance: 0,
+    };
+  }
+
+  // Pass 2: fuzzy matches on remaining tokens. Allow 1 edit on short words (3..4)
+  // only when at least one other query token already matched cleanly.
+  let maxDistance = 0;
+  for (const qt of unmatched) {
     let bestToken: string | null = null;
     let bestDist = Infinity;
     for (const tt of targetTokens) {
-      const dist = fuzzyTokenDistance(qt, tt);
+      let dist = fuzzyTokenDistance(qt, tt);
+      if (dist === null && anchoredCount >= 1) {
+        dist = anchoredShortTokenDistance(qt, tt);
+      }
       if (dist !== null && dist > 0 && dist < bestDist) {
         bestDist = dist;
         bestToken = tt;
@@ -125,13 +146,12 @@ function matchTokensAgainst(
     }
 
     if (bestToken === null) return null;
-    usedFuzzy = true;
     if (bestDist > maxDistance) maxDistance = bestDist;
     notes.push(`"${qt}" → ${bestToken}`);
   }
 
   return {
-    kind: usedFuzzy ? 'fuzzy' : 'prefix',
+    kind: 'fuzzy',
     notes,
     maxDistance,
   };
@@ -311,6 +331,51 @@ function scoreCompanyForNameQuery(
         isExact: false,
         editDistance: oldFuzzy.maxDistance,
       };
+    }
+  }
+
+  // 9. Compact-core fuzzy match: handles spacing difference + 1 typo
+  // (e.g. "Blue Peak Sofware", "Bluepeaksoftwre"). Capped at OSA distance 1 so
+  // a single typo on "Manthan" (e.g. "Manohan Foods", d=2 from "Aarohan Foods")
+  // can never bridge the distance-3 gap between "Aarohan" and "Manthan".
+  if (queryNorm.compactCore.length >= 6) {
+    if (Math.abs(queryNorm.compactCore.length - nameNorm.compactCore.length) <= 1) {
+      const nameCompactDist = osaDistance(
+        queryNorm.compactCore,
+        nameNorm.compactCore,
+      );
+      if (nameCompactDist === 1) {
+        return {
+          company,
+          kind: 'fuzzy',
+          tier: 8,
+          reason: `Close match ignoring spacing ("${queryNorm.core}" → ${nameNorm.core})`,
+          matchedField: 'name',
+          isExact: false,
+          editDistance: nameCompactDist,
+        };
+      }
+    }
+
+    if (
+      oldNameNorm &&
+      Math.abs(queryNorm.compactCore.length - oldNameNorm.compactCore.length) <= 1
+    ) {
+      const oldCompactDist = osaDistance(
+        queryNorm.compactCore,
+        oldNameNorm.compactCore,
+      );
+      if (oldCompactDist === 1) {
+        return {
+          company,
+          kind: 'fuzzy',
+          tier: 8,
+          reason: `Close match on former name "${company.oldName}" ignoring spacing`,
+          matchedField: 'oldName',
+          isExact: false,
+          editDistance: oldCompactDist,
+        };
+      }
     }
   }
 
@@ -505,7 +570,7 @@ export function searchCompanies(
       totalMatchingQuery: 0,
       hiddenByFilters: 0,
       message:
-        'Words like "Private", "Limited", "Pvt", "Ltd", and "India" are too generic on their own.',
+        'Words like "Private", "Limited", "Pvt", "Ltd", "Co", "M/s", "and", and "India" are too generic on their own.',
       suggestions: [
         'Include a distinctive company name (e.g. Yashodeep Agro).',
         'Or search directly by company number (CIN).',

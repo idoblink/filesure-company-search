@@ -372,6 +372,143 @@ describe('searchCompanies (AGENTS.md cases 1–23)', () => {
     ]);
     expect(res.results.slice(4).every((r) => r.matchedField === 'oldName')).toBe(true);
   });
+
+  it('case 25: specific reported queries (short edits, spacing+typo, filler words)', () => {
+    expect(searchCompanies(index, 'Girnar Infa').results.some((r) => r.company.name.startsWith('Girnar Infra'))).toBe(true);
+    expect(searchCompanies(index, 'Quillon Ago').results.some((r) => r.company.name.startsWith('Quillon Agro'))).toBe(true);
+    expect(searchCompanies(index, 'Yashodeep Aggro').results.some((r) => r.company.name.startsWith('Yashodeep Agro'))).toBe(true);
+    expect(searchCompanies(index, 'Nilgirica Fods').results.some((r) => r.company.name.startsWith('Nilgirica Foods'))).toBe(true);
+
+    expect(new Set(cins(searchCompanies(index, 'Blue Peak Sofware')))).toEqual(
+      new Set([
+        'U33447KL1989PTC101507',
+        'U50097TN2012PTC108357',
+        'U26831RJ2022PTC126441',
+        'U67635DL2004PTC157677',
+      ]),
+    );
+    expect(new Set(cins(searchCompanies(index, 'Bluepeaksoftwre')))).toEqual(
+      new Set([
+        'U33447KL1989PTC101507',
+        'U50097TN2012PTC108357',
+        'U26831RJ2022PTC126441',
+        'U67635DL2004PTC157677',
+      ]),
+    );
+
+    const kaveriyaCo = searchCompanies(index, 'Kaveriya Trading Co');
+    expect(kaveriyaCo.results).toHaveLength(6);
+    expect(kaveriyaCo.results.every((r) => r.company.name.includes('Kaveriya Trading'))).toBe(true);
+
+    const kaveriyaMs = searchCompanies(index, 'M/s Kaveriya and Trading Co.');
+    expect(kaveriyaMs.results).toHaveLength(6);
+    expect(kaveriyaMs.results.every((r) => r.company.name.includes('Kaveriya Trading'))).toBe(true);
+
+    for (const filler of ['Co', 'M/s', 'and', 'M/s Co Pvt Ltd']) {
+      const res = searchCompanies(index, filler);
+      expect(res.mode).toBe('generic-only');
+      expect(res.results).toHaveLength(0);
+    }
+
+    // Aarohan must never pull in Manthan even with edits (and vice versa)
+    for (const q of ['Aarohan Agro', 'Aarohan Ago', 'Aarohan Aggro', 'Aarohaan Agro']) {
+      const res = searchCompanies(index, q);
+      expect(res.results.some((r) => /manthan/i.test(r.company.name))).toBe(false);
+    }
+    expect(
+      searchCompanies(index, 'manohan foods').results.some((r) =>
+        /aarohan/i.test(r.company.name),
+      ),
+    ).toBe(false);
+  });
+});
+
+describe('seeded single-typo recall across all 600 companies', () => {
+  function mulberry32(seed: number): () => number {
+    let a = seed >>> 0;
+    return () => {
+      a += 0x6d2b79f5;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function mutateWord(
+    word: string,
+    kind: 'delete' | 'insert' | 'double' | 'replace' | 'swap',
+    rand: () => number,
+  ): string | null {
+    const letters = 'abcdefghijklmnopqrstuvwxyz';
+    if (kind === 'delete') {
+      const pos = Math.floor(rand() * word.length);
+      return word.slice(0, pos) + word.slice(pos + 1);
+    }
+    if (kind === 'insert') {
+      const pos = Math.floor(rand() * (word.length + 1));
+      const ch = letters[Math.floor(rand() * letters.length)];
+      return word.slice(0, pos) + ch + word.slice(pos);
+    }
+    if (kind === 'double') {
+      const pos = Math.floor(rand() * word.length);
+      return word.slice(0, pos) + word[pos] + word.slice(pos);
+    }
+    if (kind === 'replace') {
+      const pos = Math.floor(rand() * word.length);
+      let ch = letters[Math.floor(rand() * letters.length)];
+      if (ch === word[pos]) ch = letters[(letters.indexOf(ch) + 1) % letters.length];
+      return word.slice(0, pos) + ch + word.slice(pos + 1);
+    }
+    // swap
+    const candidates: number[] = [];
+    for (let i = 0; i < word.length - 1; i++) {
+      if (word[i] !== word[i + 1]) candidates.push(i);
+    }
+    if (candidates.length === 0) return null;
+    const pos = candidates[Math.floor(rand() * candidates.length)];
+    return word.slice(0, pos) + word[pos + 1] + word[pos] + word.slice(pos + 2);
+  }
+
+  const kinds: Array<'delete' | 'insert' | 'double' | 'replace' | 'swap'> = [
+    'delete',
+    'insert',
+    'double',
+    'replace',
+    'swap',
+  ];
+
+  for (const kind of kinds) {
+    it(`recalls every company under single "${kind}" typos across all core words`, () => {
+      const rand = mulberry32(20261229 + kind.charCodeAt(0));
+      let total = 0;
+      let missed = 0;
+      const sampleMisses: string[] = [];
+
+      for (const company of companies) {
+        const coreWords = normalizeText(company.name).coreTokens;
+        for (let i = 0; i < coreWords.length; i++) {
+          const mutated = mutateWord(coreWords[i], kind, rand);
+          if (mutated === null) continue;
+          total++;
+          const queryWords = [...coreWords];
+          queryWords[i] = mutated;
+          const query = queryWords.join(' ');
+          const res = searchCompanies(index, query);
+          if (!res.results.some((r) => r.company.companyNumber === company.companyNumber)) {
+            missed++;
+            if (sampleMisses.length < 5) {
+              sampleMisses.push(`${query} (expected ${company.name})`);
+            }
+          }
+        }
+      }
+
+      expect(
+        missed,
+        `${kind}: missed ${missed}/${total}. Examples: ${sampleMisses.join('; ')}`,
+      ).toBe(0);
+    });
+  }
 });
 
 describe('formatPaidUpCapitalInr', () => {
