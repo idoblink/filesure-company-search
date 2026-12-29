@@ -24,9 +24,80 @@ Build a static search page (no backend) over `public/data/companies.csv` for CAs
 - **Base path**: always load static data relative to `import.meta.env.BASE_URL` (GitHub Pages serves from `/filesure-company-search/`).
 - **Windows shell note**: invoke npm as `npm.cmd` (do not change the user's PowerShell execution policy).
 
-## Open Decision
+## Search Decision & Spec
 
-- **Fuzzy matching approach is undecided** (hand-written matcher vs. a small library). Do not add a fuzzy-search dependency or lock in an implementation until the user chooses.
+- **Matcher decision**: **hand-written TypeScript matcher**, **zero runtime dependencies**, so every match and ranking step is explicit and explainable in the UI.
+- **Keep search pure**: all parsing, normalization, matching, ranking, filtering, and match-explanation logic lives under `src/search/` (and `src/data/`), tested with Vitest and free of DOM calls.
+
+### 1. Input Handling
+- Trim leading/trailing whitespace and collapse internal runs of whitespace.
+- Enforce a generous maximum query length (e.g., 120 chars; truncate or warn cleanly without freezing).
+- Empty query: show all companies matching the active `state` and `status` filters (or a clear browse view) — never treat blank input as an error.
+- Punctuation-only / non-alphanumeric query (e.g., `!!!`, `---`): explain clearly that no searchable letters or digits were entered, with example queries.
+- Filters (`state`, `status`) compose with AND logic against query matches. If the query matches companies that are hidden by active filters, say how many were filtered out and offer to clear filters.
+
+### 2. Normalization & Abbreviations
+- Case-insensitive comparison.
+- Strip punctuation (`(`, `)`, `.`, `,`, `-`, `/`) and collapse spaces — so `Parvatiya Trading (India)` and `Parvatiya Trading India` normalize identically.
+- Normalize legal suffixes so abbreviations match full forms across both `name` and `old_name`: `pvt` → `private`, `ltd` → `limited`.
+- Compute two forms per name:
+  - **normalized full name** (punctuation stripped, abbreviations expanded)
+  - **core name** (also removes `india`, `private`, `limited`)
+
+### 3. Query Mode Detection
+- **CIN-like query**: matches `^U\d{5}[A-Z]{2}\d{4}(PTC|PLC)\d{6}$` (after uppercasing and stripping spaces/hyphens), or looks like a near-CIN (starts with `U` or `L` and has ≥ 10 alphanumeric chars).
+  1. Exact match on `company_number` → return that single company, labeled `Exact CIN match`.
+  2. No exact match → compute edit distance (Damerau-Levenshtein) against all 600 CINs. If the closest CIN(s) are within distance **≤ 2** (e.g., 1–2 mistyped/transposed digits), return them **clearly labeled as NOT an exact match** (e.g., `Closest CIN (not an exact match — 1 character differs)`), showing which character(s) differ or warning the user to double-check the number.
+  3. Beyond distance 2 → return zero matches with a clear message explaining the expected CIN format and offering name search.
+- **Name / `old_name` / partial query** (default):
+  - Match against both `name` and `old_name` (when present) using tiered, explainable rules (highest tier wins per company; show a short reason label on each card):
+    1. **Exact name match** (full normalized `name` equals normalized query, after abbreviation expansion)
+    2. **Core name match** (core `name` equals core query — handles `India` / `(India)` / `Private Limited` / `Limited` / `Pvt Ltd`)
+    3. **Former name match** (exact or core match on `old_name`, clearly labeled e.g. `Formerly: Lotusfield Healthcare Pvt Ltd`)
+    4. **Token / prefix match** (all non-suffix query tokens match `name` or `old_name` tokens by exact or prefix, e.g., `Manthan` or `Harbourly Elec`)
+    5. **Fuzzy match** (Damerau-Levenshtein on core tokens when no exact/core/prefix hit covers that token):
+       - Word length ≤ 4: max edit distance **0** (avoid noise on short words like `Agro`)
+       - Word length 5–8: max edit distance **1**
+       - Word length ≥ 9: max edit distance **2**
+       - *Guardrail*: never let `Aarohan` match `Manthan` (distance **3**; all 8 near-identical core-name pairs in this CSV are `Aarohan <sector>` vs `Manthan <sector>`).
+       - Label every fuzzy hit explicitly (e.g., `Close match for "Yashodep" → Yashodeep`).
+  - Partial numeric/CIN-fragment query (e.g., `100685`): allow substring match on `company_number` if length ≥ 4 and labeled `CIN contains "100685"`.
+  - Ties within the same tier sort deterministically (`name`, then `state`, then `company_number`).
+
+### 4. Disambiguation on Every Result Card
+Because 8 pairs share the exact same `name` + `state` + `status`, every result card must display:
+- `name`
+- `company_number` (CIN)
+- `state`
+- `status`
+- `incorporated` date
+- `paid_up_capital_inr` (formatted in Indian units, e.g., `₹4.29 Cr` / `₹6.00 L`)
+- `old_name` whenever present (highlighted when it matched)
+- Short **match reason** label (e.g., `Exact name`, `Matches ignoring legal suffix / India`, `Former name`, `Spelling match`, `Closest CIN — not an exact match`)
+
+### 5. Example Queries & Expected Results (Test Cases)
+
+Verified against `public/data/companies.csv`:
+
+| # | Query | Filters | Expected results | Expected label / behavior |
+|---|---|---|---|---|
+| 1 | `U16488TG1997PTC100685` | — | **1 row**: `U16488TG1997PTC100685` (`Manthan Logistics Private Limited`, Telangana, Active) | `Exact CIN match` |
+| 2 | `u16488tg-1997-ptc-100685` | — | **1 row**: `U16488TG1997PTC100685` | Normalized case/hyphens → `Exact CIN match` |
+| 3 | `U16488TG1997PTC100686` | — | **1 row**: `U16488TG1997PTC100685` (`Manthan Logistics Private Limited`) | **Clearly labelled NOT an exact match** (1 digit differs: `6` vs `5`) |
+| 4 | `U00000XX0000PTC000000` | — | **0 rows** | No exact or close CIN; explain CIN format and suggest searching by name |
+| 5 | `100685` | — | **1 row**: `U16488TG1997PTC100685` | `CIN contains "100685"` |
+| 6 | `Lotusfield Healthcare Pvt Ltd` | — | **3 rows**: `U90022DL2017PTC126578` (`Lotusfield Healthcare Private Limited`, Delhi, Strike Off) **first**, then `U95186RJ1992PTC115207` (`Tarangini Foods Private Limited`, Rajasthan, Active) and `U60065GJ2012PTC149868` (`Udayan Packaging Private Limited`, Gujarat, Under Liquidation) | `Pvt Ltd` expands to `Private Limited`; current match ranked above the 2 `Former name` matches |
+| 7 | `Harbourly Electricals Private Limited` | — | **7 rows**: 4 current (`U78609RJ2019PTC145210` exact first, then `U35672MH2006PTC114659`, `U53661WB1995PLC121783`, `U51316GJ2005PLC151786`) + 3 former-name (`U16488TG1997PTC100685`, `U80635KL2019PTC169733` via `Pvt Ltd`, `U24342WB1990PLC180556` via `Limited`) | Current matches ranked above former-name matches; each labeled |
+| 8 | `Parvatiya Trading India` | — | **5 rows**: `U77625KA1992PTC100548`, `U42326GJ1987PTC107946`, `U32060KA1993PTC130414`, `U77445KL2011PTC134935`, and `U89253WB2024PTC177131` (`Parvatiya Trading (India) Private Limited`) | `(India)` normalized cleanly so all 5 appear |
+| 9 | `Manthan Logistics Private Limited` | `state=Telangana`, `status=Active` | **2 rows**: `U16488TG1997PTC100685` (1997-10-23, `₹4.29 Cr`, old name `Harbourly Electricals Private Limited`) and `U98736TG2000PTC157129` (2000-12-05, `₹3.28 Cr`, old name `Harbourly Trading Pvt Ltd`) | Both indistinguishable by name+state+status alone; card details separate them clearly |
+| 10 | `Aarohan Agro` | — | **3 rows**: `U62177TG1996PTC124660`, `U84883GJ2013PLC125071`, `U67246MH2007PTC135483` — **0** `Manthan Agro` rows | Guardrail prevents edit-distance-3 false positives |
+| 11 | `Yashodep Agro` | — | **7 rows**: all 7 `Yashodeep Agro` companies (`U80156RJ2000PTC102055`, `U43645GJ2005PLC112878`, `U58233WB1995PTC123153`, `U20269DL1985PTC126715`, `U54185TN2012PLC152745`, `U49764DL2015PTC170829`, `U88446RJ1997PTC180419`) | Fuzzy match (distance 1 on 9-letter token); labeled as spelling match |
+| 12 | `Kaveriya Trding` | — | **6 rows**: all 6 `Kaveriya Trading` companies | Fuzzy match (distance 1 on 7-letter token); labeled as spelling match |
+| 13 | `Sahydriya Healthcare` | — | **3 rows**: `U17981RJ2009PTC100822`, `U29020RJ1998PTC111234`, `U77904TG2017PTC148772` | Fuzzy match (distance 1 on 10-letter token) |
+| 14 | `Nilgirica Foods Private Limited` | — | **3 rows**: 2 current (`U84331KA1987PTC148498` exact, `U85618WB2013PLC102466` core) + 1 former-name (`U89543RJ2020PTC122468`, `Nilgirica Electricals Private Limited`) | Only renamed row sharing first word with its old name |
+| 15 | `Lotusfield Healthcare` | `state=Karnataka` | **0 rows** | Explains 3 matches exist in other states and offers to clear the state filter |
+| 16 | `Zylophone Motors` | — | **0 rows** | Clear no-match explanation + suggestions (check spelling, try fewer words, search by CIN) |
+| 17 | `""` / `"   "` / `"!!!"` / 500-char string | — | Browse view for empty; helpful message for punctuation-only; graceful truncation/no-match for very long input | Never crashes or freezes |
 
 ## CSV Profile Findings
 
